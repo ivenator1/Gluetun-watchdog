@@ -14,24 +14,23 @@ fi
 if [ -f "$CONFIG_FILE" ]; then
     source "$CONFIG_FILE"
 else
-    echo "Configuration file $CONFIG_FILE not found. Using defaults/failing."
-    # Fallback to hardcoded defaults if you prefer, or just exit.
-    # Exiting is safer.
+    # Exiting is safer if config is missing
     exit 1
 fi
 
-# Skip if system has been up for less than 2 minutes (prevents boot loops)
+# Skip if system has been up for less than 2 minutes
 UPTIME=$(awk '{print int($1)}' /proc/uptime)
 if [ $UPTIME -lt 120 ]; then
     exit 0
 fi
 
-# Helper for actions
+# Helper for actions - now logs output
 run_action() {
     if [ "$DRY_RUN" = true ]; then
         echo "[DRY-RUN] Would execute: $1"
     else
-        eval "$1"
+        echo "$(date): Executing: $1" >> $LOG_FILE
+        eval "$1" >> $LOG_FILE 2>&1
     fi
 }
 
@@ -51,7 +50,8 @@ if ! ping -c 1 -W 2 $TARGET_IP > /dev/null 2>&1; then
     # Important: Give it time to generate the port file, then sync
     if [ "$DRY_RUN" = false ]; then
         sleep 10
-        /usr/local/bin/sync-port.sh
+        echo "$(date): Executing: /usr/local/bin/sync-port.sh" >> $LOG_FILE
+        /usr/local/bin/sync-port.sh >> $LOG_FILE 2>&1
     else
         echo "[DRY-RUN] Would sleep 10s and run sync-port.sh"
     fi
@@ -59,7 +59,6 @@ if ! ping -c 1 -W 2 $TARGET_IP > /dev/null 2>&1; then
 fi
 
 # Tier 3: Independent Port Sync
-# This runs regardless of restart to handle qBittorrent reboots
 if [ -f "$PORT_FILE" ]; then
     run_action "/usr/local/bin/sync-port.sh"
 fi
