@@ -1,0 +1,10 @@
+[Unit]
+Description=Gluetun Watchdog
+After=network.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/gluetun-watchdog.sh
+
+[Install]
+WantedBy=multi-user.target
