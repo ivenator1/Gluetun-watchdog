@@ -19,23 +19,31 @@ You can install or update the watchdog by running the provided install script fr
 sudo ./install.sh
 ```
 
-This will automatically copy the files to the correct system directories and enable the timer.
+This will automatically copy the files to the correct system directories and enable the timer. It also protects your configuration file at `/etc/gluetun-watchdog.conf` from being overwritten.
 
-Alternatively, you can manually copy and enable them:
+## Configuration
 
-1. **Copy files:**
-   ```bash
-   sudo cp gluetun-watchdog.sh /usr/local/bin/
-   sudo chmod +x /usr/local/bin/gluetun-watchdog.sh
-   sudo cp gluetun-watchdog.service /etc/systemd/system/
-   sudo cp gluetun-watchdog.timer /etc/systemd/system/
-   ```
+The configuration is separated from the script to ensure your settings persist across updates.
 
-2. **Enable and start the service:**
-   ```bash
-   sudo systemctl daemon-reload
-   sudo systemctl enable --now gluetun-watchdog.timer
-   ```
+On first installation, an example configuration is copied to `/etc/gluetun-watchdog.conf`. You should edit this file to match your environment:
+
+```bash
+sudo nano /etc/gluetun-watchdog.conf
+```
+
+## Testing (Dry Run)
+
+You can test the watchdog logic without actually taking any destructive actions (like rebooting or restarting services) by running:
+
+```bash
+sudo /usr/local/bin/gluetun-watchdog.sh --dry-run
+```
+
+## Features
+- **Persistent Configuration:** Settings in `/etc/gluetun-watchdog.conf` are not overwritten by updates.
+- **Log Rotation:** Automatically manages `/var/log/gluetun-watchdog.log` to prevent disk space issues.
+- **Dry Run Mode:** Safe testing of the watchdog logic.
+- **Boot Loop Protection:** Prevents actions during the first 2 minutes of boot.
 
 ## Monitoring
 
@@ -50,11 +58,3 @@ View the logs for remediation actions:
 ```bash
 tail -f /var/log/gluetun-watchdog.log
 ```
-
-## How it works
-
-The `gluetun-watchdog.timer` runs `gluetun-watchdog.sh` every 5 minutes (and 2 minutes after boot). The script follows a tiered recovery approach:
-
-1.  **Tier 1 (Interface):** Checks `eth1`. If down, reboots the LXC.
-2.  **Tier 2 (Connectivity):** Checks connectivity to the target IP. If ping fails, restarts `gluetun` and triggers `sync-port.sh`.
-3.  **Tier 3 (Port Sync):** If healthy, it ensures `sync-port.sh` is run to maintain correct qBittorrent port forwarding.

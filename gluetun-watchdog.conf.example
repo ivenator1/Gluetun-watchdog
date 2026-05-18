@@ -1,0 +1,4 @@
+INTERFACE="eth1"
+TARGET_IP="10.250.250.2"
+PORT_FILE="/gluetun/forwarded_port"
+LOG_FILE="/var/log/gluetun-watchdog.log"
